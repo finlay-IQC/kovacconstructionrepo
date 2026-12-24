@@ -1,0 +1,63 @@
+name: Fetch Houzz images for v2 page
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: claude/kovacs-construction-funnel-f0rbv6
+
+      - name: Install Pillow
+        run: pip install --quiet Pillow
+
+      - name: Download and recompress Houzz images
+        run: |
+          mkdir -p funnel/images
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          declare -A MAP=(
+            ["houzz-kitchen-1.jpg"]="https://st.hzcdn.com/fimgs/c2114d980a54cd17_2424-w1200-h800-b0-p0--.jpg"
+            ["houzz-kitchen-2.jpg"]="https://st.hzcdn.com/fimgs/f5312f7b069e152c_6146-w1200-h800-b0-p0--.jpg"
+            ["houzz-bedroom.jpg"]="https://st.hzcdn.com/fimgs/6ad174f00707c998_6942-w1200-h800-b0-p0--.jpg"
+            ["houzz-bathroom.jpg"]="https://st.hzcdn.com/fimgs/ffa133c3084b3f91_2786-w1200-h800-b0-p0--.jpg"
+            ["houzz-kitchen-white.jpg"]="https://st.hzcdn.com/fimgs/a341ec0a0a58f5af_4959-w1200-h800-b0-p0--.jpg"
+          )
+          for name in "${!MAP[@]}"; do
+            echo "Downloading $name <- ${MAP[$name]}"
+            curl -fsSL -A "$UA" "${MAP[$name]}" -o "/tmp/$name" && echo "ok" || echo "FAIL $name"
+          done
+          ls -lh /tmp/houzz-*.jpg || true
+          python - <<'PY'
+          import os
+          from PIL import Image, ImageOps
+          for name in os.listdir("/tmp"):
+              if not name.startswith("houzz-"): continue
+              src=f"/tmp/{name}"; out=f"funnel/images/{name}"
+              try:
+                  im=Image.open(src); im=ImageOps.exif_transpose(im).convert("RGB")
+                  im.thumbnail((1600,1600))
+                  im.save(out,"JPEG",quality=82,optimize=True)
+                  print("OK", name, os.path.getsize(out)//1024,"KB")
+              except Exception as e:
+                  print("FAIL", name, e)
+          PY
+          ls -lh funnel/images/houzz-*.jpg
+
+      - name: Commit images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add funnel/images
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Self-host Houzz project images for v2 landing page"
+            git push origin HEAD:claude/kovacs-construction-funnel-f0rbv6
+          fi
