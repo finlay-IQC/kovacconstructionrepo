@@ -241,20 +241,6 @@ footer a{color:#d9d2c7}
 .hbadges.d{margin-top:22px}
 .hbadges span{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
 
-.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
-.modal[hidden]{display:none}
-.mback{position:absolute;inset:0;background:rgba(20,19,18,.62);animation:fade .2s ease}
-.mbox{position:relative;width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;background:#fff;animation:up .25s ease}
-.mbox .fcard{box-shadow:none;border-radius:0;padding:22px 20px 26px}
-.mbox .fhead{padding-right:44px}
-.mx{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#f3efe8;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
-.mx svg{width:20px;height:20px}
-.ph-slot{min-height:0}
-body.locked{overflow:hidden}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-@media (min-width:640px){.modal{align-items:center;padding:20px}.mbox{border-radius:20px}}
-
 /* human-touch pieces */
 .hand{font-family:Caveat,cursive;font-size:24px;color:var(--brass-d);line-height:1.1}
 .hand.dark{color:var(--muted);margin-top:-6px}
@@ -317,11 +303,6 @@ body.locked{overflow:hidden}
 .work .bgimg{width:100%;height:100%}
 @media (min-width:900px){.ophoto .bgimg{aspect-ratio:4/5}.get .bgimg{height:100%;min-height:320px}}
 
-.fcard .mx{display:none}
-.fcard.lifted{position:fixed;z-index:70;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:up .25s ease}
-.fcard.lifted .mx{display:flex}
-.fcard.lifted .fhead{padding-right:48px}
-@media (min-width:640px){.fcard.lifted{top:50%;bottom:auto;transform:translateY(-50%);border-radius:20px;animation:fade .2s ease}}
 
 /* centered section headings */
 .s>.wrap>h2{text-align:center;max-width:780px;margin-left:auto;margin-right:auto}
@@ -422,9 +403,6 @@ body.locked{overflow:hidden}
     <div class="vtag"><span class="stars" aria-hidden="true">★★★★★</span><b>"Ben and his team are brilliant… Love my new kitchen space."</b>Kayla T. · Kitchen</div>
     <div class="fslot" id="fslot">
     <div class="fcard" id="form">
-      <button class="mx" type="button" data-close aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
       <div class="fhead"><h2>Book your free site visit</h2></div>
       <!-- GHL survey (T2EjMBCtDhbNp3fSdJn4). Height is set by form_embed.js -->
       <div class="sv" id="sv">
@@ -637,9 +615,6 @@ body.locked{overflow:hidden}
 </footer>
 
 
-<!-- Form pop-up: every CTA opens the same form here -->
-<div class="modal" id="modal" hidden><div class="mback" data-close></div></div>
-
 <div class="sticky" id="sticky">
   <a class="btn" href="#form">Book My Free Site Visit</a>
 </div>
@@ -665,31 +640,12 @@ body.locked{overflow:hidden}
   var rev=document.getElementById('revTrack'), go=rev?loop(rev):null;
   document.querySelectorAll('.arw').forEach(function(b){b.addEventListener('click',function(){go&&go(+b.dataset.dir)})});
 
-  // CTA pop-up: the hero survey is lifted on top of the page (not moved),
-  // so the iframe never reloads and answers are kept.
-  var modal=document.getElementById('modal'), slot=document.getElementById('fslot'),
-      card=document.getElementById('form'), sticky=document.getElementById('sticky'), last=null;
-  function openModal(){
-    last=document.activeElement;
-    slot.style.minHeight=card.offsetHeight+'px';
-    card.classList.add('lifted'); modal.hidden=false;
-    document.body.classList.add('locked'); sticky.classList.remove('show');
-    card.querySelector('.mx').focus();
-  }
-  function closeModal(){
-    if(modal.hidden) return;
-    card.classList.remove('lifted'); modal.hidden=true; slot.style.minHeight='';
-    document.body.classList.remove('locked'); if(last) last.focus();
-  }
-  document.addEventListener('click',function(e){
-    var a=e.target.closest('a[href="#form"]'); if(a){e.preventDefault();openModal();return}
-    if(e.target.closest('[data-close]')) closeModal();
-  });
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
+  // Every CTA is a plain #form link, so it scrolls to the hero survey. The iframe is never moved.
+  var slot=document.getElementById('fslot'), sticky=document.getElementById('sticky');
 
   // Sticky CTA shows once the hero survey is off screen
   if('IntersectionObserver' in window){
-    new IntersectionObserver(function(en){sticky.classList.toggle('show',!en[0].isIntersecting && modal.hidden)}).observe(slot);
+    new IntersectionObserver(function(en){sticky.classList.toggle('show',!en[0].isIntersecting)}).observe(slot);
   }
 })();
 </script>
